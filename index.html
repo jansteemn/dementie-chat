@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dementie – Chat</title>
+  <style>
+    :root { --brand: #2563eb; }
+    html, body { height: 100%; margin: 0; }
+    body { background: transparent; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    .dcb-btn { position:fixed; right:20px; bottom:20px; z-index:999999; border-radius:999px; padding:14px; color:#fff; background:var(--brand); box-shadow:0 10px 30px rgba(0,0,0,.2); border:none; cursor:pointer; }
+    .dcb-window { position:fixed; right:20px; bottom:90px; width:360px; max-width:92vw; max-height:70vh; background:#fff; border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.25); border:1px solid rgba(0,0,0,.08); display:flex; flex-direction:column; overflow:hidden; z-index:999999; }
+    .dcb-header { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background: color-mix(in hsl, var(--brand) 10%, white); border-bottom:1px solid color-mix(in hsl, var(--brand) 33%, transparent); }
+    .dcb-title { font:600 14px/1.2 system-ui; color:var(--brand); display:flex; gap:8px; align-items:center; }
+    .dcb-close { background:transparent; border:none; cursor:pointer; padding:6px; border-radius:8px; }
+    .dcb-close:hover { background:rgba(0,0,0,.05); }
+    .dcb-body { padding:12px; overflow:auto; gap:10px; display:flex; flex-direction:column; }
+    .dcb-bot  { max-width:85%; font:13px/1.6 system-ui; background:rgba(0,0,0,.05); border:1px solid color-mix(in hsl, var(--brand) 44%, transparent); border-radius:14px; padding:8px 10px; }
+    .dcb-user { margin-left:auto; max-width:85%; font:13px/1.6 system-ui; color:#fff; background:var(--brand); border-radius:14px; padding:8px 10px; white-space:pre-wrap; }
+    .dcb-foot { display:flex; gap:8px; padding:10px; border-top:1px solid color-mix(in hsl, var(--brand) 33%, transparent); }
+    .dcb-input { flex:1; font:14px system-ui; padding:10px 12px; border-radius:12px; border:1px solid color-mix(in hsl, var(--brand) 55%, transparent); outline: none; }
+    .dcb-send { padding:10px 12px; background:var(--brand); color:#fff; border:none; border-radius:12px; cursor:pointer; }
+    .dcb-quick { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+    .dcb-chip { font:12px system-ui; padding:6px 8px; border-radius:12px; border:1px solid color-mix(in hsl, var(--brand) 55%, transparent); background:#fff; cursor:pointer; }
+    .dcb-note { display:flex; gap:8px; font:11px system-ui; color:rgba(0,0,0,.7); margin-top:2px; align-items:flex-start; }
+    .dcb-welcome { font:13px/1.6 system-ui; background:rgba(0,0,0,.05); padding:10px; border-radius:12px; }
+    @media (max-width:480px){ .dcb-window{ right:12px; left:12px; width:auto; bottom:80px; } .dcb-btn{ right:12px; bottom:12px; } }
+  </style>
+</head>
+<body>
+  <button class="dcb-btn" aria-label="Open dementie-chat">💬</button>
+  <div class="dcb-window" style="display:none">
+    <div class="dcb-header">
+      <div class="dcb-title">💬 <span id="dcbTitle">Dementie – Hulp & Fases</span></div>
+      <button class="dcb-close" aria-label="Sluiten">✕</button>
+    </div>
+    <div class="dcb-body" id="dcbBody"></div>
+    <div class="dcb-foot">
+      <input class="dcb-input" id="dcbInput" placeholder="Typ je vraag…" />
+      <button class="dcb-send" id="dcbSend" aria-label="Versturen">➤</button>
+    </div>
+  </div>
+
+  <script>
+  // ——— Instellingen (pas aan indien gewenst) ———
+  const BRAND = "#2563eb";          // kleur
+  const TITLE = "Dementie – Hulp & Fases";
+  const QUICK_TOPICS = [
+    "Wat zijn de fases van dementie?",
+    "Tips voor communicatie",
+    "Weglopen of onrust: wat nu?",
+    "Wanneer moet ik de huisarts bellen?",
+    "Soorten dementie"
+  ];
+
+  // ——— Kennisbank (NL) ———
+  const KB = [
+    { id:"overview", title:"Wat zijn de fases van dementie?", tags:["fases","stadia","overzicht","mild","vroeg","midden","laat","ernstig"], answer:
+`De voortgang van dementie verloopt vaak in drie hoofdfases (let op: dit is een algemeen kader—iedere persoon is uniek).
+
+**Vroege/milde fase**
+- Vergeetachtigheid, moeite met plannen/organiseren, woordvindingsproblemen.
+- Veranderingen in stemming (somber/angstig), sneller overprikkeld.
+- **Tips:** vaste routines, kalme omgeving, duidelijke agenda/memo’s, geduldig communiceren.
+
+**Midden/matige fase**
+- Duidelijke geheugenstoornissen, desoriëntatie in tijd/plaats, dwalen.
+- Hulp nodig bij dagelijkse activiteiten (koken, financiën, wassen).
+- Gedragsveranderingen (rusteloosheid, achterdocht), slaapproblemen.
+- **Tips:** structuur, eenvoudige keuzemogelijkheden, veilige woning (alarmpjes/labels), korte zinnen. Schakel mantelzorg/respijtzorg in.
+
+**Late/ernstige fase**
+- Ernstige cognitieve en taalproblemen, weinig initiatief.
+- Lichamelijke kwetsbaarheid: slikproblemen, incontinentie, risico op infecties/valpartijen.
+- **Tips:** comfortzorg, muziek/aanraking, mondzorg, overleg over gewenste zorg (advance care planning).` },
+    { id:"types", title:"Welke soorten dementie zijn er?", tags:["soorten","type","alzheimer","vasculaire","frontotemporale","lewy"], answer:
+`Er bestaan meerdere typen dementie met deels andere kenmerken:
+
+- **Ziekte van Alzheimer:** geleidelijk begin; geheugen en woordvinding vaak eerst.
+- **Vasculaire dementie:** stapsgewijze achteruitgang, na beroerte(s); traagheid, planning/executieve functies aangedaan.
+- **Lewy body dementie:** wisselende alertheid, visuele hallucinaties, parkinsonistische symptomen, gevoeligheid voor bepaalde medicatie.
+- **Frontotemporale dementie (FTD):** gedrags-/persoonlijkheidsverandering of taalproblemen op de voorgrond, vaak op jongere leeftijd.
+
+Diagnose en behandeling horen altijd via huisarts/specialist te verlopen.` },
+    { id:"diagnostics", title:"Hoe wordt dementie vastgesteld?", tags:["diagnose","vaststellen","onderzoek","test","mmse","moca","scan"], answer:
+`Een arts beoordeelt klachten en functioneren via gesprek met betrokkene/mantelzorger, cognitieve testen (bijv. MMSE/MoCA), lichamelijk onderzoek en bloedonderzoek. Soms volgt beeldvorming (CT/MRI) of aanvullend neuropsychologisch onderzoek. Alleen een arts kan de diagnose stellen.` },
+    { id:"communication", title:"Hoe communiceer je prettig met iemand met dementie?", tags:["communicatie","praten","omgaan","tips"], answer:
+`- Spreek rustig, met oogcontact; gebruik korte, heldere zinnen.
+- Stel één vraag tegelijk; bied eenvoudige keuzes.
+- Geef tijd om te reageren; discussieer niet over ‘vergeten’.
+- Verminder prikkels (tv/ruis), sluit aan bij beleving en interesses.
+- Behoud routines en positieve bevestiging.` },
+    { id:"safety", title:"Wat te doen bij dwaalgedrag of onrust?", tags:["dwalen","weglopen","onrust","verdwalen","veiligheid"], answer:
+`- Zorg voor structuur (dagplanning) en herkenbare omgeving.
+- Label kamers/voorwerpen; overweeg deur- of bed-alarm.
+- Begeleid naar passende activiteit of korte wandeling.
+- Bespreek met arts/mantelzorgondersteuner; kijk naar oorzaken (pijn, angst, verveling).` },
+    { id:"caregiver", title:"Ondersteuning voor mantelzorgers", tags:["mantelzorg","ondersteuning","respijt","belasting","zorg"], answer:
+`- Vraag om hulp: familie, vrienden, buurt. Plan respijtzorg/opvang.
+- Overleg met huisarts of casemanager dementie (indien beschikbaar) over mogelijkheden in uw regio.
+- Let op eigen grenzen: neem pauzes, houd sociale contacten, zoek lotgenotencontact.
+- Leg belangrijke informatie vast (medicatie, afspraken, wensen).` },
+    { id:"redflags", title:"Wanneer medische hulp inschakelen?", tags:["hulp","arts","spoed","crisis","112","noodgeval","acute"], answer:
+`- **Direct (spoed/112):** acute verwardheid met gevaar, bewustzijnsverlies, heftige onrust/agressie die niet te hanteren is, tekenen van beroerte, ernstig letsel, ademhalingsproblemen.
+- **Snel (huisarts/waarnemend dienst):** snelle achteruitgang, koorts/pijn, ernstige uitdroging/gewichtsverlies, slikproblemen/verslikken, depressieve klachten of suïcidale gedachten.` },
+  ];
+  const CRISIS_TERMS = ["112","spoed","noodgeval","suicide","suïcide","zelfmoord","ik wil niet meer","bewusteloos","ademt niet","hevig bloed","veel bloed","beroerte","agressie","geweld","gevaar"];
+
+  // ——— Helpers ———
+  const norm = s => (s||"").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+  const md = t => (t||"").replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
+                         .replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")
+                         .replace(/^\-\s/gm,"• ")
+                         .replace(/\n/g,"<br/>");
+  const match = q => {
+    const n = norm(q);
+    let best = { item:null, score:0 };
+    for (const it of KB) {
+      const s1 = it.title.split(/\s+/).map(t => n.includes(norm(t))?1:0).reduce((a,b)=>a+b,0);
+      const s2 = it.tags.map(t => n.includes(norm(t))?3:0).reduce((a,b)=>a+b,0);
+      const s3 = n.includes(norm(it.title)) ? 2 : 0;
+      const s  = s1+s2+s3;
+      if (s > best.score) best = { item: it, score: s };
+    }
+    return best;
+  };
+
+  // ——— UI ———
+  document.documentElement.style.setProperty('--brand', BRAND);
+  document.getElementById('dcbTitle').textContent = TITLE;
+
+  const btn   = document.querySelector('.dcb-btn');
+  const win   = document.querySelector('.dcb-window');
+  const body  = document.getElementById('dcbBody');
+  const input = document.getElementById('dcbInput');
+  const send  = document.getElementById('dcbSend');
+  const close = document.querySelector('.dcb-close');
+
+  const addBot  = (text, html=false) => { const d=document.createElement('div'); d.className='dcb-bot'; if(html)d.innerHTML=text; else d.textContent=text; body.appendChild(d); body.scrollTop=body.scrollHeight; };
+  const addUser = (text) => { const d=document.createElement('div'); d.className='dcb-user'; d.textContent=text; body.appendChild(d); body.scrollTop=body.scrollHeight; };
+
+  const welcome = `
+    <div class="dcb-welcome">
+      Hallo! Ik ben je <strong>dementie-chat</strong>. Stel vragen over de <em>fases van dementie</em>, omgaan met veranderingen en wanneer je professionele hulp moet inschakelen.<br><br>
+      <strong>Let op:</strong> algemene informatie, <em>geen</em> medisch advies. Bij twijfel of zorgen: neem contact op met een arts.
+    </div>`;
+  addBot(welcome, true);
+
+  const quickWrap = document.createElement('div');
+  quickWrap.className = 'dcb-quick';
+  QUICK_TOPICS.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'dcb-chip';
+    b.textContent = t;
+    b.addEventListener('click', ()=>{ addUser(t); respond(t); });
+    quickWrap.appendChild(b);
+  });
+  body.appendChild(quickWrap);
+
+  const disclaimer = document.createElement('div');
+  disclaimer.className = 'dcb-note';
+  disclaimer.innerHTML = `⚠️ <span>Informatie is algemeen en vervangt geen professionele beoordeling. Bij acute zorgen of gevaar: bel 112.</span>`;
+  body.appendChild(disclaimer);
+
+  const emergency = () => `Dit klinkt mogelijk urgent. Bel **112** bij direct gevaar of ernstige klachten (bijv. bewusteloosheid, tekenen van beroerte, hevige onrust/agressie, ademhalingsproblemen). Neem anders zo snel mogelijk contact op met de huisarts of huisartsenpost.`;
+
+  function render(item){
+    const extra = item.id === "overview" ? `
+
+Iedere situatie is anders. Bespreek zorgen altijd met een arts of casemanager dementie (indien beschikbaar).` : "";
+    return `${item.title}
+
+${item.answer}${extra}`;
+  }
+
+  function respond(q){
+    const qn = norm(q);
+    if (CRISIS_TERMS.some(t => qn.includes(norm(t)))) { addBot(md(emergency()), true); return; }
+    const aliases = {
+      "communicatie":"Hoe communiceer je prettig met iemand met dementie?",
+      "fases":"Wat zijn de fases van dementie?",
+      "huisarts":"Wanneer medische hulp inschakelen?",
+      "onrust":"Wat te doen bij dwaalgedrag of onrust?",
+      "weglopen":"Wat te doen bij dwaalgedrag of onrust?",
+      "soorten":"Welke soorten dementie zijn er?"
+    };
+    for (const k in aliases) {
+      if (qn.includes(k)) { const it = KB.find(i => i.title === aliases[k]); addBot(md(render(it)), true); return; }
+    }
+    const { item, score } = match(q);
+    if (item && score >= 3) { addBot(md(render(item)), true); return; }
+    addBot(md("Ik kan algemene uitleg geven over de **fases van dementie** en omgaan met veranderingen. Probeer bijvoorbeeld: ‘Wat zijn de fases?’, ‘Tips voor communicatie’, ‘Weglopen: wat nu?’, of ‘Wanneer de huisarts bellen?’."), true);
+  }
+
+  btn.addEventListener('click', ()=>{ win.style.display='flex'; btn.style.display='none'; input.focus(); });
+  close.addEventListener('click', ()=>{ win.style.display='none'; btn.style.display='inline-block'; });
+  send.addEventListener('click', ()=>{
+    const q = (input.value||"").trim();
+    if(!q) return;
+    addUser(q); input.value=""; setTimeout(()=>respond(q),120);
+  });
+  input.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); send.click(); }});
+  </script>
+</body>
+</html>
